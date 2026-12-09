@@ -40,6 +40,22 @@ Samsung PM991 512 GB NVMe SSD. Two drives: C: 183 GB (56 GB free), D: 293 GB.
 - Free RAM 0.5 GB → 1.2 GB after Chrome exited.
 - Total committed memory still far above physical RAM — as expected on 8 GB.
 
+## 2026-12-09 — Page file raised to 8/16 GB
+
+**Before:** system-managed, 5533 MB allocated, only 575 MB in use (peak 1535 MB).
+Commit limit 13.2 GB, 11.8 GB committed — just 1.4 GB of headroom.
+
+**Action:** added `scripts/set-pagefile.ps1`, ran it elevated. Turned off
+automatic management and pinned `C:\pagefile.sys` to **initial 8192 MB, maximum
+16384 MB**. 55 GB free on C:, so the 16 GB ceiling is comfortable. Commit limit
+should rise to roughly 24 GB.
+
+**Caveat recorded deliberately:** page file usage was low, so the disk overflow
+was not the bottleneck. This raises the crash ceiling; it does not add speed.
+Physical RAM remains the real limit.
+
+**Pending:** restart required for the new size to take effect.
+
 ### Next
 
 - [ ] User restarts to clear the pending update and reclaim leaked memory.

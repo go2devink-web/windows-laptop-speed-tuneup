@@ -74,6 +74,35 @@ powershell -ExecutionPolicy Bypass -File .\scripts\restore.ps1
 Puts startup programs back the way they were. It reads the JSON backup that
 `tuneup.ps1` writes to `backup/` before touching anything.
 
+### 4. Optional: raise the page file ("swap")
+
+Needs administrator, and a restart afterwards.
+
+```powershell
+# run PowerShell as administrator, in this folder
+powershell -ExecutionPolicy Bypass -File .\scripts\set-pagefile.ps1
+```
+
+Defaults to **8192 MB initial / 16384 MB max** on `C:`. Override:
+
+```powershell
+.\scripts\set-pagefile.ps1 -InitialSizeMB 12288 -MaximumSizeMB 24576
+```
+
+Undo (back to Windows-managed):
+
+```powershell
+.\scripts\set-pagefile.ps1 -Restore
+```
+
+**Be honest with yourself about what this does.** The page file is the overflow
+area on disk. Its size sets the *commit limit* — the total amount of memory all
+programs together may claim. Raising it stops "out of memory" failures when
+things briefly ask for more than 8 GB. It does **not** make the machine faster:
+when the page file is actually used, data moves at SSD speed rather than RAM
+speed. On a machine measured with only 575 MB of a 5.5 GB page file in use, the
+disk overflow was not the bottleneck — the 8 GB of physical RAM was.
+
 ---
 
 ## Realistic expectations
@@ -102,6 +131,7 @@ Chrome tabs rather than thirty.
 | `scripts/check.ps1` | Read-only diagnosis. Changes nothing. |
 | `scripts/tuneup.ps1` | Applies the safe fixes, backs up first. |
 | `scripts/restore.ps1` | Reverts the startup changes. |
+| `scripts/set-pagefile.ps1` | Sets a fixed page file size, or restores automatic. Needs admin. |
 | `backup/` | Created at run time. Machine-specific, ignored by git. |
 
 ## Status
