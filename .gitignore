@@ -1,0 +1,4 @@
+# Machine-specific backup files created by tuneup.ps1.
+# These contain this PC's own registry values, not secrets, but they are not
+# useful to anyone else.
+backup/
