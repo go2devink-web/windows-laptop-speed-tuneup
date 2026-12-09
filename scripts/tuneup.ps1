@@ -5,10 +5,11 @@
 .DESCRIPTION
   Does three small things:
 
-    1. Turns OFF "Chrome starts with Windows".
-       Chrome was launching at every boot and opening ~19 background
-       processes. This does NOT uninstall Chrome and does NOT touch your
-       bookmarks or settings. You still open Chrome normally.
+    1. Turns OFF "starts with Windows" for the known background hogs:
+       Chrome auto-launch (~19 processes at login), RobloxPlayerBeta and
+       Adobe CCXProcess. Nothing is uninstalled and no settings or
+       bookmarks are touched. You still open each app normally; the entries
+       stay visible in Task Manager > Startup, just switched to "Disabled".
 
     2. Empties your personal Temp folder (junk files, safe to delete).
        Skips anything currently in use by a running program.
@@ -34,6 +35,12 @@ $approveKey  = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Startup
 $backupDir   = Join-Path $PSScriptRoot '..\backup'
 $backupFile  = Join-Path $backupDir 'startup-backup.json'
 $chromeName  = 'GoogleChromeAutoLaunch_5F84849B2B55F3FB722B227E29B35DDB'
+# Startup entries this script switches off. Wildcards are fine.
+$startupPatterns = @(
+    'GoogleChromeAutoLaunch*',   # Chrome opening itself at login
+    'RobloxPlayerBeta',          # Roblox tray helper
+    'CCXProcess'                 # Adobe Creative Cloud helper
+)
 
 New-Item -ItemType Directory -Force -Path $backupDir | Out-Null
 
@@ -67,19 +74,20 @@ if (-not $WhatIfOnly) {
     Write-Host "Backup written to $backupFile"
 }
 
-# -------------------------------------------------- 1. disable Chrome boot ---
+# ------------------------------------------- 1. disable background startup ---
 Write-Host ""
-Write-Host "1. Chrome at startup" -ForegroundColor Cyan
+Write-Host "1. Programs that start with Windows" -ForegroundColor Cyan
 
-# Find the Chrome auto-launch entry, whatever its random suffix is.
 $found = @()
 if (Test-Path $runKey) {
     foreach ($n in (Get-Item $runKey).GetValueNames()) {
-        if ($n -like 'GoogleChromeAutoLaunch*') { $found += $n }
+        foreach ($p in $startupPatterns) {
+            if ($n -like $p) { $found += $n; break }
+        }
     }
 }
 if ($found.Count -eq 0) {
-    Write-Host "   Already off (no auto-launch entry). Nothing to do."
+    Write-Host "   Already off (none of the known background hogs are listed). Nothing to do."
 } else {
     foreach ($n in $found) {
         if ($WhatIfOnly) {
@@ -94,7 +102,7 @@ if ($found.Count -eq 0) {
         New-ItemProperty -Path $approveKey -Name $n -Value $disabled -PropertyType Binary -Force | Out-Null
         Write-Host "   Disabled: $n" -ForegroundColor Green
     }
-    Write-Host "   Chrome will no longer open itself when you log in." -ForegroundColor Green
+    Write-Host "   They will no longer load themselves when you log in." -ForegroundColor Green
 }
 
 # --------------------------------------------------------- 2. temp files ---

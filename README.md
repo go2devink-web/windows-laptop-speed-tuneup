@@ -30,6 +30,12 @@ area), so everything stuttered. On top of that:
 The single biggest fact: **the machine has 8 GB of RAM, one stick fitted, and
 one empty slot.** No software trick beats adding a matching 8 GB stick.
 
+A second pass (same day, 4.5 days of uptime) found the same pattern again:
+Chrome, Roblox and Adobe CCXProcess had all put themselves back into the
+login list, Windows was still waiting for its restart, and Temp had refilled
+to 410 MB. Cleaning those plus disabling all three startup entries is what
+`tuneup.ps1` now does.
+
 ---
 
 ## How to use it
@@ -53,9 +59,11 @@ powershell -ExecutionPolicy Bypass -File .\scripts\tuneup.ps1
 
 Does three things:
 
-1. **Stops Chrome from opening itself at login.** Chrome stays installed, your
-   bookmarks and settings are untouched — you just open it when you want it.
-   It uses the same on/off flags Task Manager's Startup tab uses.
+1. **Stops the known background hogs from loading at login** — Chrome
+   auto-launch, `RobloxPlayerBeta` and Adobe `CCXProcess`. Nothing is
+   uninstalled; bookmarks and app settings are untouched. You open each app
+   when you want it. They stay listed in Task Manager → Startup, switched to
+   "Disabled", so you can flip any of them back on with one click.
 2. **Empties your personal Temp folder**, skipping files that are in use.
 3. **Tells you if a restart is pending** and how long the PC has been up.
 

@@ -65,3 +65,50 @@ Physical RAM remains the real limit.
       before/after a fan/vent clean-out.
 - [ ] Optional: `DISM /Online /Cleanup-Image /StartComponentCleanup` (needs
       admin) if C: free space drops below ~25%.
+
+## 2026-12-09 — Second pass: startup list had refilled, still no restart
+
+**Machine state:** same Dell Inspiron 5593. Uptime **109 hours (4.5 days)**,
+still no restart, Windows update still pending. C: 56.2 GB free of 182.8 GB,
+D: 285.4 GB free. RAM 7.8 GB total, **2.4 GB free** (up from 0.5 GB — the
+earlier tune-up held). CPU idle ~12%, disk ~9% busy at sample time, so the
+machine was *not* thrashing during the check.
+
+### Diagnosis
+
+- Chrome auto-launch, `RobloxPlayerBeta` and `CCXProcess` were all back in
+  `HKCU\...\Run` (Chrome's disable flag had been undone when Chrome updated /
+  re-registered itself).
+- Temp folder: 410 MB again. Recycle Bin: 900 MB.
+- Restart still the biggest free win: 4.5 days up + an update that cannot
+  finish until reboot.
+
+### Actions taken
+
+1. Exported `HKCU\...\Run` to `backup/startup-run-key.reg` first.
+2. Restored the three Run entries from that export (so nothing is lost), then
+   disabled all three through the `StartupApproved` flag (byte 0 = 2), the
+   same switch Task Manager uses. Apps stay installed.
+3. Cleared `%TEMP%`: **410 MB → 30 MB** (in-use files skipped).
+4. `tuneup.ps1` extended from Chrome-only to a pattern list
+   (`GoogleChromeAutoLaunch*`, `RobloxPlayerBeta`, `CCXProcess`);
+   `restore.ps1` now re-enables all three and can recreate a deleted Run entry.
+5. Did **not** reboot, did **not** empty the Recycle Bin (user's call), did
+   not touch OneDrive.
+6. Startup entries left alone: OneDrive, SecurityHealth, WavesSvc (audio),
+   RtkAudUService (audio), GlobalProtect (VPN) — all either wanted or needed.
+
+### Result
+
+- Nothing in the background-login list except OneDrive.
+- 380 MB of Temp reclaimed.
+- Free RAM 2.4 GB at check time; expect more after the restart.
+
+### Next
+
+- [ ] **Restart now** — clears the pending update, the page-file change and
+      4.5 days of leaked memory. This is worth more than any script.
+- [ ] Add the second 8 GB DDR4-2667 SO-DIMM. Still the only real fix for 8 GB.
+- [ ] Optional: empty the Recycle Bin (900 MB) yourself if you don't need it.
+- [ ] If it still feels slow after the restart, log temperatures under load —
+      i7-1065G7 in this chassis throttles hard and may need a vent clean-out.

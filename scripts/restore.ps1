@@ -27,15 +27,24 @@ Write-Host "Backup from $($backup.created)"
 Write-Host ""
 
 # Turn everything back on.
+$patterns = @('GoogleChromeAutoLaunch*', 'RobloxPlayerBeta', 'CCXProcess')
 foreach ($item in $backup.startup) {
-    if ($item.source -ne 'StartupApproved') { continue }
-    if ($item.name -like 'GoogleChromeAutoLaunch*') {
-        $enabled = [byte[]](6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
-        New-Item -Path $approveKey -Force | Out-Null
-        New-ItemProperty -Path $approveKey -Name $item.name -Value $enabled -PropertyType Binary -Force | Out-Null
-        Write-Host "Re-enabled at startup: $($item.name)" -ForegroundColor Green
+    if ($item.source -eq 'StartupApproved') { continue }
+    foreach ($p in $patterns) {
+        if ($item.name -like $p) {
+            # If the Run entry was removed entirely, put the original value back.
+            if (-not (Get-ItemProperty -Path $runKey -Name $item.name -ErrorAction SilentlyContinue)) {
+                New-ItemProperty -Path $runKey -Name $item.name -Value $item.value -PropertyType String -Force | Out-Null
+                Write-Host "Restored Run entry: $($item.name)" -ForegroundColor Green
+            }
+            $enabled = [byte[]](6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+            New-Item -Path $approveKey -Force | Out-Null
+            New-ItemProperty -Path $approveKey -Name $item.name -Value $enabled -PropertyType Binary -Force | Out-Null
+            Write-Host "Re-enabled at startup: $($item.name)" -ForegroundColor Green
+            break
+        }
     }
 }
 
 Write-Host ""
-Write-Host "Done. Chrome will start with Windows again after you log in." -ForegroundColor Green
+Write-Host "Done. Those apps will start with Windows again after you log in." -ForegroundColor Green
